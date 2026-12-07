@@ -79,4 +79,11 @@ export interface AppState {
   result: DrawResult | null;
   /** Assinatura dos duplicados que o usuário decidiu manter. */
   keptDuplicates: string | null;
+  /** Sorteio de "Meus sorteios" carregado por último: "Salvar sorteio" oferece atualizá-lo. */
+  linkedDraw: LinkedDraw | null;
+}
+
+export interface LinkedDraw {
+  id: string;
+  name: string;
 }

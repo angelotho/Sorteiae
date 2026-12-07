@@ -1,5 +1,5 @@
-import type { AppState, DrawResult, Mode, NamesConfig, NumbersConfig, Participant, PendingDraw } from '../types';
-import { MAX_PARTICIPANTS, withoutDuplicates } from '../lib/names';
+import type { AppState, DrawResult, LinkedDraw, Mode, NamesConfig, NumbersConfig, Participant, PendingDraw } from '../types';
+import { MAX_PARTICIPANTS, cleanName, withoutDuplicates } from '../lib/names';
 import { randomId } from '../lib/random';
 
 export const HISTORY_LIMIT = 200;
@@ -16,6 +16,7 @@ export const initialState: AppState = {
   pending: null,
   result: null,
   keptDuplicates: null,
+  linkedDraw: null,
 };
 
 export type Action =
@@ -34,7 +35,9 @@ export type Action =
   | { type: 'resolveResult'; decision: 'kept' | 'removed' }
   | { type: 'dismissResult' }
   | { type: 'newRound'; kind: Mode }
-  | { type: 'clearHistory' };
+  | { type: 'clearHistory' }
+  | { type: 'loadSavedDraw'; names: string[]; winners: number; removeWinners: boolean; draw: LinkedDraw }
+  | { type: 'linkDraw'; draw: LinkedDraw | null };
 
 function nextNamesRound(state: AppState): AppState['namesRound'] {
   if (state.namesRound.drawnIds.length === 0) return state.namesRound;
@@ -85,6 +88,7 @@ export function reducer(state: AppState, action: Action): AppState {
         participants: [],
         namesRound: nextNamesRound(state),
         keptDuplicates: null,
+        linkedDraw: null,
         result: state.result?.kind === 'names' ? null : state.result,
       };
 
@@ -177,5 +181,28 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case 'clearHistory':
       return { ...state, history: [], drawCounter: 0 };
+
+    case 'loadSavedDraw': {
+      // Substitui a lista e começa nova rodada; o histórico fica intacto.
+      const participants = action.names
+        .map(cleanName)
+        .filter(Boolean)
+        .slice(0, MAX_PARTICIPANTS)
+        .map((name) => ({ id: randomId(), name }));
+      if (participants.length === 0) return state;
+      return {
+        ...state,
+        mode: 'names',
+        participants,
+        names: { winners: Math.min(Math.max(1, action.winners), participants.length), removeWinners: action.removeWinners },
+        namesRound: nextNamesRound(state),
+        keptDuplicates: null,
+        result: null,
+        linkedDraw: action.draw,
+      };
+    }
+
+    case 'linkDraw':
+      return { ...state, linkedDraw: action.draw };
   }
 }

@@ -5,3 +5,7 @@ dist
 
 # Configurações locais do Claude Code
 .claude/settings.local.json
+
+.vercel
+.env*
+!.env.example

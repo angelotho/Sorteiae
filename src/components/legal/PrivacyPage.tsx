@@ -17,7 +17,7 @@ function EraseData() {
         open={open}
         onOpenChange={setOpen}
         title="Apagar todos os dados?"
-        description="Participantes, configurações, histórico, rodadas e preferência de tema salvos neste navegador serão apagados. Não é possível desfazer."
+        description="Participantes, configurações, histórico, rodadas, preferência de tema e a sessão da conta salvos neste navegador serão apagados. Sua conta e os sorteios salvos nela continuam existindo. Não é possível desfazer."
         confirmLabel="Apagar tudo"
         onConfirm={() => {
           try {
@@ -37,16 +37,20 @@ export function PrivacyPage() {
   return (
     <LegalLayout
       title="Política de Privacidade"
-      intro="O Sorteiaê foi feito para funcionar sem saber quem você é. Esta política explica, em linguagem direta, quais informações passam pelo site, onde ficam guardadas e como você controla tudo isso, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD)."
+      intro="O Sorteiaê foi feito para funcionar sem saber quem você é. A conta é opcional e serve só para guardar listas de nomes. Esta política explica, em linguagem direta, quais informações passam pelo site, onde ficam guardadas e como você controla tudo isso, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD)."
       sections={[
         {
           id: 'resumo',
           title: 'Resumo',
           body: (
             <ul>
-              <li>Não pedimos cadastro, login, e-mail ou qualquer dado pessoal seu.</li>
-              <li>Os nomes, números e resultados dos seus sorteios ficam somente no seu aparelho.</li>
-              <li>Nada do que você digita é enviado para servidores do Sorteiaê.</li>
+              <li>Para sortear, você não precisa de cadastro, login ou e-mail.</li>
+              <li>Sem conta, nomes, números e resultados ficam somente no seu aparelho e nada é enviado a servidores.</li>
+              <li>
+                Se você criar uma conta (opcional), guardamos seu e-mail, sua senha protegida e as listas que você salvar em
+                Meus sorteios. Os resultados dos sorteios nunca vão para o servidor.
+              </li>
+              <li>Você pode excluir a conta e tudo o que ela guarda a qualquer momento, pelo próprio site.</li>
               <li>Não usamos cookies, ferramentas de análise, anúncios ou rastreadores.</li>
             </ul>
           ),
@@ -64,8 +68,34 @@ export function PrivacyPage() {
               </ul>
               <p>
                 Essas informações são processadas pelo próprio navegador, no seu aparelho. O sorteio é calculado ali mesmo,
-                com o gerador criptográfico do navegador (Web Crypto). Não existe um banco de dados do Sorteiaê recebendo
-                esse conteúdo.
+                com o gerador criptográfico do navegador (Web Crypto), com ou sem conta. Nenhum servidor participa do
+                resultado.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'conta',
+          title: 'Conta e Meus sorteios (opcional)',
+          body: (
+            <>
+              <p>Se você decidir criar uma conta, o Sorteiaê passa a guardar em servidor:</p>
+              <ul>
+                <li>seu e-mail, usado para entrar, confirmar a conta e recuperar a senha;</li>
+                <li>sua senha, guardada apenas na forma de um código irreversível (hash), que ninguém consegue ler;</li>
+                <li>
+                  os sorteios que você salvar em Meus sorteios: o nome que você deu, a lista de participantes, a quantidade
+                  de vencedores e a regra de repetição, com as datas de criação, alteração e último uso.
+                </li>
+              </ul>
+              <p>
+                A finalidade é uma só: permitir que você entre na sua conta e reutilize suas listas em qualquer aparelho. O
+                tratamento se apoia na execução do serviço que você mesmo pediu ao criar a conta (art. 7º, V, da LGPD). Não
+                usamos esses dados para publicidade, perfis ou qualquer outro fim.
+              </p>
+              <p>
+                Os dados ficam guardados até você excluir um sorteio salvo ou a conta inteira. Ao excluir a conta, em Conta
+                → Excluir conta, o e-mail, a senha e todos os sorteios salvos são apagados de forma definitiva.
               </p>
             </>
           ),
@@ -78,7 +108,9 @@ export function PrivacyPage() {
               <p>
                 Para que você não perca seu trabalho ao recarregar a página, o Sorteiaê usa o armazenamento local do
                 navegador (<code>localStorage</code>) para guardar a lista de participantes, as configurações, o histórico
-                dos últimos 200 sorteios, o estado da rodada atual, um sorteio em andamento e o tema escolhido.
+                dos últimos 200 sorteios, o estado da rodada atual, um sorteio em andamento e o tema escolhido. Se você
+                entrar numa conta, o navegador também guarda a sessão (para você continuar conectado) e qual sorteio salvo
+                está na tela.
               </p>
               <p>
                 Esses dados não saem do seu aparelho e não são acessíveis por outros sites. Eles ficam salvos até que você os
@@ -99,20 +131,28 @@ export function PrivacyPage() {
           body: (
             <p>
               O Sorteiaê não usa cookies, pixels, ferramentas de análise de audiência, anúncios ou qualquer forma de
-              rastreamento. As fontes e imagens do site são servidas junto com ele, sem chamadas a serviços de terceiros.
+              rastreamento. As fontes e imagens do site são servidas junto com ele. A única chamada a outro serviço é a do
+              servidor de contas, e só acontece quando você usa uma conta.
             </p>
           ),
         },
         {
           id: 'hospedagem',
-          title: 'Hospedagem e registros técnicos',
+          title: 'Hospedagem, servidores e registros técnicos',
           body: (
-            <p>
-              Para entregar as páginas do site, o provedor de hospedagem pode registrar automaticamente informações técnicas
-              de acesso, como endereço IP, data e hora, navegador e página solicitada. Esses registros são tratados pelo
-              provedor para operar e proteger o serviço, conforme as regras dele e o Marco Civil da Internet
-              (Lei nº 12.965/2014). Eles nunca incluem os nomes ou resultados dos seus sorteios.
-            </p>
+            <>
+              <p>
+                O site é hospedado pela Vercel. As contas e os sorteios salvos ficam no Supabase, em servidores localizados em
+                São Paulo, e os e-mails da conta (confirmação e nova senha) são enviados por esse mesmo serviço. Esses
+                fornecedores tratam os dados apenas para operar o Sorteiaê, conforme as instruções desta política.
+              </p>
+              <p>
+                Para entregar as páginas do site, o provedor de hospedagem pode registrar automaticamente informações técnicas
+                de acesso, como endereço IP, data e hora, navegador e página solicitada. Esses registros são tratados pelo
+                provedor para operar e proteger o serviço, conforme as regras dele e o Marco Civil da Internet
+                (Lei nº 12.965/2014). Eles nunca incluem os resultados dos seus sorteios.
+              </p>
+            </>
           ),
         },
         {
@@ -120,9 +160,10 @@ export function PrivacyPage() {
           title: 'Nomes de outras pessoas',
           body: (
             <p>
-              Ao incluir nomes de terceiros num sorteio, você é responsável por esse uso. Como esses nomes ficam apenas no seu
-              aparelho, eles não são compartilhados pelo Sorteiaê. Recomendamos não incluir informações além do necessário
-              para identificar os participantes, como documentos, telefones ou dados sensíveis.
+              Ao incluir nomes de terceiros num sorteio, você é responsável por esse uso. Sem conta, esses nomes ficam apenas
+              no seu aparelho; se você salvar a lista em Meus sorteios, ela fica guardada na sua conta, visível só para você.
+              Recomendamos não incluir informações além do necessário para identificar os participantes, como documentos,
+              telefones ou dados sensíveis.
             </p>
           ),
         },
@@ -141,8 +182,9 @@ export function PrivacyPage() {
           title: 'Segurança',
           body: (
             <p>
-              Como os dados não são transmitidos nem armazenados em servidores do Sorteiaê, eles ficam protegidos pelas mesmas
-              medidas de segurança do seu aparelho e navegador. Em computadores compartilhados, apague os dados ao terminar.
+              Sem conta, os dados ficam protegidos pelas mesmas medidas de segurança do seu aparelho e navegador. Com conta, a
+              comunicação com o servidor é criptografada (HTTPS) e cada conta só consegue ler e alterar os próprios sorteios
+              salvos. Em computadores compartilhados, saia da conta e apague os dados ao terminar.
             </p>
           ),
         },
@@ -151,9 +193,10 @@ export function PrivacyPage() {
           title: 'Seus direitos',
           body: (
             <p>
-              A LGPD garante a você direitos como confirmação, acesso, correção e eliminação de dados. Como o Sorteiaê não
-              coleta nem guarda seus dados em servidores, você exerce esses direitos diretamente: tudo está visível e editável
-              na própria interface e pode ser apagado a qualquer momento, como descrito acima.
+              A LGPD garante a você direitos como confirmação, acesso, correção e eliminação de dados. Você exerce esses
+              direitos diretamente no Sorteiaê: os dados do aparelho estão visíveis e editáveis na interface; com conta, seus
+              sorteios salvos aparecem em Meus sorteios, onde podem ser renomeados, atualizados ou excluídos, e a conta
+              inteira pode ser excluída em Conta → Excluir conta.
             </p>
           ),
         },
@@ -162,8 +205,8 @@ export function PrivacyPage() {
           title: 'Crianças e adolescentes',
           body: (
             <p>
-              O Sorteiaê não coleta dados de nenhum usuário, independentemente da idade. Ao usar nomes de crianças ou
-              adolescentes em sorteios, recomendamos que isso seja feito por um responsável.
+              A conta do Sorteiaê é destinada a maiores de 18 anos ou a quem tiver autorização de um responsável. Ao usar nomes
+              de crianças ou adolescentes em sorteios, recomendamos que isso seja feito por um responsável.
             </p>
           ),
         },

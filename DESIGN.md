@@ -55,12 +55,14 @@ components:
 Uma família só: **Geist Variable**. Títulos e resultado em 600 com tracking negativo forte (-0.035em a -0.05em). Números sempre `tabular-nums`. O tamanho do nome vencedor e dos números se ajusta ao comprimento do texto.
 
 ## Layout
-Coluna única centralizada, `max-w-2xl`, gutter de 16px no celular. Ordem: cabeçalho → título curto → abas Nomes/Números → um único cartão (configuração em cima, palco embaixo). Histórico e lista completa abrem em Sheet (à direita no desktop, de baixo no celular).
+Coluna única centralizada, `max-w-2xl`, gutter de 16px no celular. Ordem: cabeçalho → título curto → abas Nomes/Números → um único cartão (configuração em cima, palco embaixo). Histórico, Meus sorteios e lista completa abrem em Sheet (à direita no desktop, de baixo no celular).
+Cabeçalho, à direita: Meus sorteios · Histórico · Tema · Conta (ícones ghost; rótulo de texto só a partir de 640px). Conectado, o botão de conta mostra a inicial do e-mail num círculo quase-preto.
 
 ## Components
 - shadcn/ui: Button, Tabs, Textarea, Input, Popover, Switch, Sheet, Dialog, AlertDialog, DropdownMenu, Tooltip, Sonner.
 - Botões de ação do palco em formato pílula (`rounded-full`), h-12.
 - Ações secundárias do resultado ficam num menu "…", nunca como fileira de botões.
+- Conta: diálogos `rounded-2xl sm:max-w-sm`, campos h-11 `rounded-xl`, botão principal pílula de largura total; erros em bloco vermelho suave com `role="alert"`. "Salvar sorteio" é um ícone (`BookmarkPlus`) ao lado de Embaralhar e Limpar lista. Linhas de Meus sorteios: a linha inteira é "Usar", com menu "…" (Renomear, Atualizar com a lista atual, Excluir).
 
 ## Do's and Don'ts
 - Do: no máximo um botão principal e dois secundários visíveis por área.
@@ -80,3 +82,4 @@ Coluna única centralizada, `max-w-2xl`, gutter de 16px no celular. Ordem: cabe�
 | 19/11/2026 | Primeira versão (palco noturno, Unbounded, CSS puro) | Proposta inicial com autonomia |
 | 19/11/2026 | Logo oficial aplicada; `brand` alinhado ao azul da logo | Consistência entre marca e interface |
 | 19/11/2026 | Redesenho minimalista claro com shadcn/ui + Tailwind | Usuário achou a primeira versão feia e poluída; escolheu esta direção |
+| 07/12/2026 | Conta opcional e Meus sorteios sem nova cor de destaque | Mantém o `brand` restrito ao sorteio; conta usa só neutros |

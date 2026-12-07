@@ -15,7 +15,8 @@ Aplicação web brasileira de sorteios online — sorteio por **nomes** e por **
 - Estilização: **Tailwind CSS v4** (`@tailwindcss/vite`), tokens em `src/index.css` (inclui a cor `brand`).
 - Componentes de UI: **shadcn/ui** (preset `radix-nova`, Radix UI) em `src/components/ui` — adicionar novos com `npx shadcn@latest add <nome>` ou pelo MCP `shadcn-ui`. Atenção: o CLI gerou `import { cn } from "cn"`; o correto é `@/lib/utils` (o pacote npm `cn` foi removido). Toasts: **sonner**. Tema: **next-themes** (classe `.dark`). Ícones: **lucide-react**. Fonte: **@fontsource-variable/geist**.
 - Animação: CSS + `requestAnimationFrame` guiado por timestamp. Sem biblioteca de motion.
-- Persistência / backend: **somente `localStorage`** (chave `sorteiae:estado:v1`; tema em `sorteiae:tema`). Sem backend.
+- Persistência local: `localStorage` (chave `sorteiae:estado:v1`; tema em `sorteiae:tema`; sessão da conta em `sb-<ref>-auth-token`).
+- Backend (só para a conta opcional): **Supabase** (`@supabase/supabase-js`, Auth por e-mail e senha + Postgres com RLS), projeto exclusivo do Sorteiaê, região São Paulo. Migrações versionadas em `supabase/migrations/` (aplicadas por conexão direta ao Postgres com as credenciais do `.env.local`, porque o `apply_migration` do MCP é recusado neste ambiente). Variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` em `.env.local` e na Vercel (modelo em `.env.example`); sem elas o app funciona e a interface de conta não aparece.
 - Alias de import: `@/` → `src/`.
 - Hospedagem: **Vercel** (plano Hobby), projeto `sorteiae` ligado a `angelotho/Sorteiae`, deploy automático da `main`. Produção: https://sorteiae.vercel.app
 
@@ -31,7 +32,8 @@ Não instale bibliotecas que não estejam listadas aqui ou que não tenham sido 
 - `src/hooks/useVisualViewport.ts` — área visível real (VisualViewport API), usada para a Sheet de baixo acompanhar o teclado virtual no celular.
 - `src/components/` — interface: `names/` (campo + lista em Sheet), `numbers/` (frase com campos), `stage/` (palco, carrossel, resultado), `HistorySheet`, `Splash` (abertura), `legal/` (Privacidade e Termos), `ui/` (shadcn).
 - Rotas por hash (`src/hooks/useRoute.ts`): `#/` início, `#/privacidade`, `#/termos`. Sem biblioteca de rotas.
-- `src/lib/legal.ts` — data das políticas. O Sorteiaê **não tem canal de contato** (decisão do usuário), e as políticas não citam contato. Se o app passar a enviar dados a servidores, usar cookies ou analytics, as políticas precisam ser revistas.
+- Conta opcional e "Meus sorteios": `src/lib/supabase.ts` (cliente, fluxo PKCE para não conflitar com as rotas por hash), `src/lib/savedDraws.ts` (regras e chamadas da tabela `saved_draws`), `src/state/AccountState.tsx` (sessão, diálogos, cache da lista), `src/components/account/` (AuthDialog, AccountMenu, SavedDrawsSheet, SaveDrawDialog). Especificação: `docs/PO/result/contas-e-meus-sorteios.md`.
+- `src/lib/legal.ts` — data das políticas. O Sorteiaê **não tem canal de contato** (decisão do usuário), e as políticas não citam contato; os direitos da LGPD são exercidos no próprio app (Meus sorteios e Excluir conta). As políticas já cobrem a conta opcional (Supabase); qualquer novo envio de dados, cookies ou analytics exige revisá-las.
 
 Regras de produto já decididas:
 
@@ -39,7 +41,9 @@ Regras de produto já decididas:
 - Números: "Permitir repetição" vale dentro do sorteio e entre sorteios da rodada. Limites: ±1 trilhão, até 1.000 números por sorteio.
 - Alterar intervalo ou regra de repetição inicia nova rodada automaticamente.
 - Lista: até 20.000 participantes, 120 caracteres por nome; duplicados comparados sem diferenciar maiúsculas e acentos. Nomes podem ser separados por quebra de linha ou vírgula (os dois combinados); por isso um nome nunca contém vírgula ao ser adicionado.
-- Histórico: últimos 200 sorteios.
+- Histórico: últimos 200 sorteios, sempre só no aparelho (mesmo com conta).
+- Conta é opcional; sem ela nada vai a servidores. O servidor nunca participa do sorteio.
+- Meus sorteios (só nomes): guarda nome (1–60, único por conta sem diferenciar maiúsculas/acentos), lista na ordem, vencedores e "Não repetir". Até 50 por conta. Usar um salvo substitui a lista (confirma se a atual for diferente), aplica as opções e inicia nova rodada, sem mexer no histórico. O último carregado fica vinculado (`linkedDraw`) e "Salvar sorteio" oferece atualizá-lo.
 
 Princípios gerais:
 
@@ -89,6 +93,17 @@ Antes de começar uma tarefa, verifique se alguma skill abaixo se aplica. Se sim
 | **learn-taste**                 | `.claude/skills/learn-taste/SKILL.md`                 | Ao fim de uma sessão com correções de design do usuário: transformar as preferências em regras no `DESIGN.md`.                                                                   |
 | **pick-ui-library**             | `.claude/skills/pick-ui-library/SKILL.md`             | Antes de construir componente complexo (modal, toast, drawer, animação de números etc.): escolher biblioteca consolidada em vez de fazer na mão.                                  |
 | **impeccable**                  | `.claude/skills/impeccable/SKILL.md`                  | Projetar, redesenhar, criticar, auditar, polir ou animar frontend e design system. Subcomandos: `shape`, `audit`, `critique`, `polish`, `animate`, `typeset`, `colorize`, `layout`, `harden` etc. O launcher (`scripts/impeccable`) baixa um binário verificado por checksum na primeira execução. |
+| **react-bits**                  | `.claude/skills/react-bits/SKILL.md`                  | Adicionar componente animado do React Bits (reactbits.dev): efeito de texto, animação, efeito de cursor/hover ou fundo WebGL/canvas. Busca o código atual no registro (`scripts/rb-add.mjs`), nunca de memória, e informa as dependências a instalar. Dependências novas só com aprovação do usuário. |
+| **gsap-core** | `.claude/skills/gsap-core/SKILL.md` | API principal do GSAP: `gsap.to()` / `from()` / `fromTo()`, easing, duração, stagger, defaults e `gsap.matchMedia()` (responsivo e `prefers-reduced-motion`). |
+| **gsap-timeline** | `.claude/skills/gsap-timeline/SKILL.md` | Sequenciar animações com `gsap.timeline()`: parâmetro de posição, labels, aninhamento e controle de reprodução. |
+| **gsap-scrolltrigger** | `.claude/skills/gsap-scrolltrigger/SKILL.md` | Animações ligadas à rolagem com ScrollTrigger: pin, scrub, parallax, gatilhos, refresh e limpeza. |
+| **gsap-plugins** | `.claude/skills/gsap-plugins/SKILL.md` | Plugins do GSAP e seu registro: ScrollToPlugin, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG, CustomEase, GSDevTools etc. |
+| **gsap-utils** | `.claude/skills/gsap-utils/SKILL.md` | Funções de `gsap.utils`: `clamp`, `mapRange`, `normalize`, `interpolate`, `random`, `snap`, `toArray`, `wrap`, `pipe`. |
+| **gsap-react** | `.claude/skills/gsap-react/SKILL.md` | GSAP em React: hook `useGSAP`, refs, `gsap.context()`, escopo de seletores e limpeza ao desmontar (inclui SSR). |
+| **gsap-performance** | `.claude/skills/gsap-performance/SKILL.md` | Desempenho de animações GSAP: `transform`/`opacity` em vez de propriedades de layout, `will-change`, agrupamento, evitar travamentos. |
+| **gsap-frameworks** | `.claude/skills/gsap-frameworks/SKILL.md` | GSAP em Vue, Nuxt, Svelte e outros frameworks fora do React: ciclo de vida, escopo de seletores e limpeza ao desmontar. |
+
+**Skills GSAP (`gsap-*`):** valem só se o projeto adotar o GSAP. Hoje a animação é feita com CSS + `requestAnimationFrame` (sem biblioteca de motion). Não instalar o pacote `gsap` nem trocar a forma de animar sem aprovação do usuário, mesmo que as skills recomendem o GSAP por padrão.
 
 ### Combinações comuns
 
@@ -99,6 +114,8 @@ Antes de começar uma tarefa, verifique se alguma skill abaixo se aplica. Se sim
 - Revisão de tela pronta → `web-design-guidelines`
 - Crítica de design ou auditoria visual mais profunda → `impeccable` (`critique` / `audit`), depois `impeccable polish` para o acabamento
 - Funcionalidade grande → `product-owner` primeiro (especificar), implementar só após aprovação do usuário
+- Efeito animado pontual (texto, fundo, cursor) → `react-bits` + `make-interfaces-feel-better`
+- Animação com GSAP (só se o projeto adotar o GSAP) → `gsap-react` + `gsap-core` (+ `gsap-timeline` / `gsap-scrolltrigger` / `gsap-plugins` conforme o caso) + `gsap-performance` + `make-interfaces-feel-better`
 
 ## Instalação de skills
 
@@ -113,7 +130,7 @@ Configurados em `.mcp.json`:
 | Servidor      | Uso                                                                                                   |
 | ------------- | ----------------------------------------------------------------------------------------------------- |
 | **shadcn-ui** | Consultar componentes, blocos e exemplos do shadcn/ui (React). Só use se a stack adotar shadcn/ui.    |
-| **supabase**  | Docs e gestão de projetos Supabase. **Sem projeto vinculado** — o Sorteiaê ainda não tem backend definido. |
+| **supabase**  | Docs e gestão do projeto Supabase do Sorteiaê (contas e Meus sorteios), restrito por `project_ref=jxnwudcwbfpgqjenjurr`. |
 
 - **Nunca** execute operações no Supabase (SQL, migrations, deploy de functions) sem pedido explícito do usuário. A conta pode conter projetos de outros sistemas; confirme sempre qual projeto será afetado.
 - Se o Sorteiaê passar a usar Supabase, adicione `project_ref=<id>` na URL do servidor em `.mcp.json` para restringir o acesso ao projeto correto.

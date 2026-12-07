@@ -12,7 +12,7 @@ export function TermsPage() {
           body: (
             <p>
               O Sorteiaê é uma ferramenta on-line e gratuita que realiza sorteios de nomes e de números diretamente no seu
-              navegador, sem cadastro. O site não organiza sorteios, não recebe pagamentos, não guarda nem entrega prêmios e
+              navegador. O cadastro é opcional e serve só para salvar listas de nomes em Meus sorteios. O site não organiza sorteios, não recebe pagamentos, não guarda nem entrega prêmios e
               não tem relação com os sorteios que você realiza.
             </p>
           ),
@@ -29,6 +29,24 @@ export function TermsPage() {
               </p>
               <p>
                 O resultado é definido no momento do clique em “Sortear”. A animação apenas revela o que já foi sorteado.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'conta',
+          title: 'Conta (opcional)',
+          body: (
+            <>
+              <p>
+                A conta é pessoal e gratuita. Ela permite salvar listas de nomes e usá-las de novo em qualquer aparelho. Ao
+                criá-la, você se compromete a informar um e-mail seu, a manter sua senha em segredo e a sair da conta em
+                aparelhos compartilhados.
+              </p>
+              <p>
+                As listas salvas são suas e só você tem acesso a elas. Cada conta pode guardar até 50 sorteios. Você pode
+                excluir sorteios salvos ou a conta inteira a qualquer momento; a exclusão é definitiva. Contas usadas para
+                violar estes termos podem ser suspensas ou excluídas.
               </p>
             </>
           ),
@@ -71,7 +89,8 @@ export function TermsPage() {
           title: 'Comprovação dos resultados',
           body: (
             <p>
-              O histórico de sorteios fica salvo apenas no seu navegador e pode ser apagado a qualquer momento. O Sorteiaê não
+              O histórico de sorteios fica salvo apenas no seu navegador, mesmo para quem tem conta, e pode ser apagado a
+              qualquer momento. O Sorteiaê não
               emite certificados nem guarda cópias dos resultados. Se você precisar comprovar um sorteio, recomendamos
               transmiti-lo ao vivo, gravar a tela ou realizá-lo na presença de testemunhas.
             </p>
@@ -93,8 +112,8 @@ export function TermsPage() {
           body: (
             <p>
               Na máxima extensão permitida pela lei, o Sorteiaê não se responsabiliza por prejuízos decorrentes do uso dos
-              resultados, de sorteios organizados por terceiros, de perda de dados guardados no navegador ou de
-              indisponibilidade do site. Nada nestes termos afasta direitos garantidos pelo Código de Defesa do Consumidor.
+              resultados, de sorteios organizados por terceiros, de perda de dados guardados no navegador ou na conta, ou de
+              indisponibilidade do site e do servidor de contas. Nada nestes termos afasta direitos garantidos pelo Código de Defesa do Consumidor.
             </p>
           ),
         },

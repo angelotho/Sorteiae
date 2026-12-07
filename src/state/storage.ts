@@ -138,6 +138,10 @@ function sanitize(raw: Json): AppState {
     pending: readPending(raw.pending),
     result: readResult(raw.result),
     keptDuplicates: isStr(raw.keptDuplicates) ? raw.keptDuplicates : null,
+    linkedDraw:
+      isObj(raw.linkedDraw) && isStr(raw.linkedDraw.id) && isStr(raw.linkedDraw.name) && participants.length > 0
+        ? { id: raw.linkedDraw.id, name: raw.linkedDraw.name.slice(0, 60) }
+        : null,
   };
 }
 

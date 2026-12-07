@@ -6,9 +6,14 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AppProvider, useApp } from '@/state/AppState';
+import { AccountProvider, useAccount } from '@/state/AccountState';
 import type { Mode } from '@/types';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { HistorySheet } from '@/components/HistorySheet';
+import { AccountMenu } from '@/components/account/AccountMenu';
+import { AuthDialog } from '@/components/account/AuthDialog';
+import { SaveDrawDialog } from '@/components/account/SaveDrawDialog';
+import { SavedDrawsSheet } from '@/components/account/SavedDrawsSheet';
 import { NamesConfig } from '@/components/names/NamesConfig';
 import { NumbersConfig } from '@/components/numbers/NumbersConfig';
 import { Stage } from '@/components/stage/Stage';
@@ -25,6 +30,7 @@ const order = (i: number) => ({ '--i': i }) as CSSProperties;
 type Intro = 'playing' | 'entering' | 'off';
 
 function Header() {
+  const { enabled } = useAccount();
   return (
     <header style={order(0)} className="intro-item mx-auto flex h-14 w-full sm:h-16 max-w-2xl items-center justify-between px-4 sm:px-6">
       <a href="#/" className="flex items-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Sorteiaê, página inicial">
@@ -32,8 +38,10 @@ function Header() {
         <img src={logoDark} alt="" width={568} height={120} className="hidden h-6 w-auto select-none dark:block sm:h-7" draggable={false} />
       </a>
       <nav className="flex items-center gap-1" aria-label="Ferramentas">
+        {enabled && <SavedDrawsSheet />}
         <HistorySheet />
         <ThemeToggle />
+        {enabled && <AccountMenu />}
       </nav>
     </header>
   );
@@ -53,7 +61,7 @@ function Workspace() {
     <main className="mx-auto w-full max-w-2xl px-3 pb-10 min-[380px]:px-4 sm:px-6 sm:pb-16">
       <div style={order(1)} className="intro-item pt-5 pb-6 text-center sm:pt-14 sm:pb-10">
         <h1 className="text-[1.75rem] leading-[1.05] min-[380px]:text-[2rem] font-semibold tracking-[-0.045em] sm:text-5xl">Sorteie em segundos.</h1>
-        <p className="mx-auto mt-2 max-w-[32ch] text-[0.9375rem] text-muted-foreground sm:mt-3 sm:text-lg">Nomes ou números, com resultado justo e sem cadastro.</p>
+        <p className="mx-auto mt-2 max-w-[32ch] text-[0.9375rem] text-muted-foreground sm:mt-3 sm:text-lg">Nomes ou números, com resultado justo. Cadastro só se quiser.</p>
       </div>
 
       <Tabs value={state.mode} onValueChange={(v) => dispatch({ type: 'setMode', mode: v as Mode })} style={order(2)} className="intro-item mb-4 items-center sm:mb-5">
@@ -117,7 +125,7 @@ function Fairness() {
           <p>Os resultados vêm do gerador criptográfico do navegador (Web Crypto). Não há semente fixa nem sequência programada.</p>
           <p>Cada participante ou número tem exatamente a mesma chance. Valores que causariam distorção estatística são descartados e sorteados de novo, e a ordem da lista não favorece ninguém.</p>
           <p>O resultado é decidido no clique. A animação só revela o que já foi sorteado: mudar de aba, pular a animação ou recarregar a página não altera nada.</p>
-          <p>Tudo acontece no seu aparelho. Nenhum nome ou resultado é enviado para servidores.</p>
+          <p>O sorteio acontece no seu aparelho. Sem conta, nada é enviado a servidores. Com conta, guardamos só as listas que você salvar em Meus sorteios, nunca os resultados.</p>
         </div>
       </DialogContent>
     </Dialog>
@@ -147,12 +155,26 @@ function Opening() {
   );
 }
 
+function AccountDialogs() {
+  const { enabled } = useAccount();
+  if (!enabled) return null;
+  return (
+    <>
+      <AuthDialog />
+      <SaveDrawDialog />
+    </>
+  );
+}
+
 export function App() {
   return (
     <ThemeProvider attribute="class" storageKey="sorteiae:tema" defaultTheme="system" enableSystem>
       <TooltipProvider delayDuration={300}>
         <AppProvider>
-          <Opening />
+          <AccountProvider>
+            <Opening />
+            <AccountDialogs />
+          </AccountProvider>
         </AppProvider>
         <Toaster position="bottom-center" />
       </TooltipProvider>

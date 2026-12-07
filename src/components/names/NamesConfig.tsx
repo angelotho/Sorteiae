@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ChevronRight, Minus, Plus, Shuffle, SlidersHorizontal, Trash2, TriangleAlert } from 'lucide-react';
+import { BookmarkPlus, ChevronRight, Minus, Plus, Shuffle, SlidersHorizontal, Trash2, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { notify } from '@/lib/notify';
 import { shuffled } from '@/lib/random';
 import { useApp } from '@/state/AppState';
+import { useAccount } from '@/state/AccountState';
 import { findDuplicates, MAX_PARTICIPANTS, parseNameList, SAMPLE_NAMES } from '@/lib/names';
 import { eligibleParticipants } from '@/lib/validation';
 import { formatNumber, plural } from '@/lib/format';
@@ -27,6 +28,7 @@ function initials(name: string): string {
 
 export function NamesConfig() {
   const { state, dispatch } = useApp();
+  const account = useAccount();
   const locked = state.pending !== null;
   const { participants } = state;
   const [text, setText] = useState('');
@@ -136,6 +138,11 @@ export function NamesConfig() {
               >
                 <Shuffle />
               </QuickAction>
+              {account.enabled && (
+                <QuickAction label={state.linkedDraw ? `Salvar sorteio (${state.linkedDraw.name})` : 'Salvar sorteio'} disabled={locked} onClick={account.requestSave}>
+                  <BookmarkPlus />
+                </QuickAction>
+              )}
               <QuickAction label="Limpar lista" destructive disabled={locked} onClick={() => setConfirmClear(true)}>
                 <Trash2 />
               </QuickAction>
