@@ -33,6 +33,11 @@ export function nameKey(name: string): string {
     .trim();
 }
 
+/** Mesmos nomes, na mesma ordem. */
+export function sameNames(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((n, i) => n === b[i]);
+}
+
 export interface DuplicateInfo {
   /** IDs de todas as entradas que têm ao menos uma repetição. */
   ids: Set<string>;

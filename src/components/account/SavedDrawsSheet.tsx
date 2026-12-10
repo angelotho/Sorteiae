@@ -11,7 +11,7 @@ import { useAccount } from '@/state/AccountState';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useVisualViewport } from '@/hooks/useVisualViewport';
 import { notify } from '@/lib/notify';
-import { nameKey } from '@/lib/names';
+import { nameKey, sameNames } from '@/lib/names';
 import { formatNumber, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import {
@@ -35,10 +35,6 @@ const SEARCH_FROM = 9;
 
 function errorMessage(e: unknown): string {
   return e instanceof SavedDrawError ? e.message : 'Algo deu errado. Tente de novo.';
-}
-
-function sameNames(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((n, i) => n === b[i]);
 }
 
 function usedLabel(d: SavedDrawSummary): string {

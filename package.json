@@ -1,7 +1,7 @@
 {
   "name": "sorteiae",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Sorteios online de nomes e números com aleatoriedade criptográfica. Cadastro opcional.",
   "type": "module",
   "scripts": {

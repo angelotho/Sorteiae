@@ -108,7 +108,8 @@ export function PrivacyPage() {
               <p>
                 Para que você não perca seu trabalho ao recarregar a página, o Sorteiaê usa o armazenamento local do
                 navegador (<code>localStorage</code>) para guardar a lista de participantes, as configurações, o histórico
-                dos últimos 200 sorteios, o estado da rodada atual, um sorteio em andamento e o tema escolhido. Se você
+                dos últimos 200 sorteios, o estado da rodada atual, uma cópia das últimas 20 rodadas encerradas (para que você
+                possa retomá-las), um sorteio em andamento e o tema escolhido. Se você
                 entrar numa conta, o navegador também guarda a sessão (para você continuar conectado) e qual sorteio salvo
                 está na tela.
               </p>

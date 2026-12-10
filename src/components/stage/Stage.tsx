@@ -104,6 +104,7 @@ export function DrawButton({ label = 'Sortear', icon, aside }: { label?: string;
         className="h-12 min-w-0 flex-1 gap-2 rounded-full px-8 text-[0.9375rem] sm:flex-none shadow-[0_1px_2px_rgb(0_0_0/0.1),0_8px_20px_-8px_rgb(0_0_0/0.35)] transition-[scale,background-color] active:scale-[0.96] dark:shadow-none [&_svg:not([class*='size-'])]:size-[18px]"
         onClick={() => startDraw()}
         disabled={!ready.ok || state.pending !== null}
+        data-draw-button
         aria-describedby="status-sorteio"
       >
         {icon ?? <Dices />}

@@ -1,16 +1,22 @@
-import type { AppState, DrawResult, LinkedDraw, Mode, NamesConfig, NumbersConfig, Participant, PendingDraw } from '../types';
+import type { AppState, DrawResult, LinkedDraw, Mode, NamesConfig, NumbersConfig, Participant, PendingDraw, RoundSnapshot } from '../types';
 import { MAX_PARTICIPANTS, cleanName, withoutDuplicates } from '../lib/names';
 import { randomId } from '../lib/random';
 
 export const HISTORY_LIMIT = 200;
+/** Rodadas encerradas que podem ser retomadas. */
+export const CLOSED_ROUNDS_LIMIT = 20;
+/** Espaço máximo das cópias somadas, em caracteres de JSON. */
+export const CLOSED_ROUNDS_BUDGET = 2_000_000;
 
 export const initialState: AppState = {
   mode: 'names',
   participants: [],
   names: { winners: 1, removeWinners: true },
   numbers: { min: '1', max: '100', count: '1', allowRepeat: false },
-  namesRound: { round: 1, drawnIds: [] },
-  numbersRound: { round: 1, drawn: [] },
+  namesRound: { roundId: 'inicial-nomes', round: 1, drawnIds: [] },
+  numbersRound: { roundId: 'inicial-numeros', round: 1, drawn: [] },
+  roundSeq: { names: 1, numbers: 1 },
+  closedRounds: [],
   history: [],
   drawCounter: 0,
   pending: null,
@@ -37,16 +43,98 @@ export type Action =
   | { type: 'newRound'; kind: Mode }
   | { type: 'clearHistory' }
   | { type: 'loadSavedDraw'; names: string[]; winners: number; removeWinners: boolean; draw: LinkedDraw }
-  | { type: 'linkDraw'; draw: LinkedDraw | null };
+  | { type: 'linkDraw'; draw: LinkedDraw | null }
+  /** Volta a uma rodada encerrada. Sem a cópia, `fallback` (só números) restaura os campos — usado pelo "Desfazer". */
+  | { type: 'resumeRound'; roundId: string; fallback?: NumbersConfig };
 
-function nextNamesRound(state: AppState): AppState['namesRound'] {
-  if (state.namesRound.drawnIds.length === 0) return state.namesRound;
-  return { round: state.namesRound.round + 1, drawnIds: [] };
+/** A rodada teve algum sorteio? Só assim ela termina, ganha cópia e o número avança. */
+function roundUsed(state: AppState, kind: Mode): boolean {
+  const current = kind === 'names' ? state.namesRound : state.numbersRound;
+  const drawn = kind === 'names' ? state.namesRound.drawnIds.length : state.numbersRound.drawn.length;
+  return drawn > 0 || state.history.some((h) => h.roundId === current.roundId);
 }
 
-function nextNumbersRound(state: AppState): AppState['numbersRound'] {
-  if (state.numbersRound.drawn.length === 0) return state.numbersRound;
-  return { round: state.numbersRound.round + 1, drawn: [] };
+function snapshotOf(state: AppState, kind: Mode): RoundSnapshot {
+  const base = { closedAt: Date.now(), size: 0 };
+  const snap: RoundSnapshot =
+    kind === 'names'
+      ? {
+          ...base,
+          kind,
+          roundId: state.namesRound.roundId,
+          round: state.namesRound.round,
+          participants: state.participants,
+          names: state.names,
+          drawnIds: state.namesRound.drawnIds,
+          keptDuplicates: state.keptDuplicates,
+          linkedDraw: state.linkedDraw,
+        }
+      : {
+          ...base,
+          kind,
+          roundId: state.numbersRound.roundId,
+          round: state.numbersRound.round,
+          numbers: state.numbers,
+          drawn: state.numbersRound.drawn,
+        };
+  return { ...snap, size: JSON.stringify(snap).length };
+}
+
+/** Aplica os limites de quantidade e de espaço, mantendo as mais recentes. */
+export function fitClosedRounds(rounds: RoundSnapshot[]): RoundSnapshot[] {
+  const out: RoundSnapshot[] = [];
+  let used = 0;
+  for (const r of rounds) {
+    if (out.length >= CLOSED_ROUNDS_LIMIT) break;
+    if (used + r.size > CLOSED_ROUNDS_BUDGET) continue;
+    used += r.size;
+    out.push(r);
+  }
+  return out.length === rounds.length ? rounds : out;
+}
+
+/** Cópias de rodadas que já não aparecem no histórico não têm onde ser retomadas. */
+export function keepVisibleRounds(rounds: RoundSnapshot[], history: DrawResult[]): RoundSnapshot[] {
+  if (rounds.length === 0) return rounds;
+  const ids = new Set(history.map((h) => h.roundId));
+  const kept = rounds.filter((r) => ids.has(r.roundId));
+  return kept.length === rounds.length ? rounds : kept;
+}
+
+/**
+ * Encerra a rodada atual do modo: guarda a cópia de como ela estava e abre a próxima.
+ * Se a rodada ainda não teve sorteio, nada muda (mesmo número, mesmo id).
+ */
+function closeRound(state: AppState, kind: Mode): AppState {
+  if (!roundUsed(state, kind)) return state;
+  const snap = snapshotOf(state, kind);
+  const visible = state.history.some((h) => h.roundId === snap.roundId);
+  const closedRounds = visible
+    ? fitClosedRounds([snap, ...state.closedRounds.filter((r) => r.roundId !== snap.roundId)])
+    : state.closedRounds;
+  const round = state.roundSeq[kind] + 1;
+  const roundSeq = { ...state.roundSeq, [kind]: round };
+  return kind === 'names'
+    ? { ...state, closedRounds, roundSeq, namesRound: { roundId: randomId(), round, drawnIds: [] } }
+    : { ...state, closedRounds, roundSeq, numbersRound: { roundId: randomId(), round, drawn: [] } };
+}
+
+function resumeRound(state: AppState, roundId: string, fallback?: NumbersConfig): AppState {
+  const snap = state.closedRounds.find((r) => r.roundId === roundId);
+  if (!snap) return fallback ? reducer(state, { type: 'setNumbersConfig', patch: fallback }) : state;
+  const closed = closeRound(state, snap.kind);
+  const base = { ...closed, mode: snap.kind, result: null, closedRounds: closed.closedRounds.filter((r) => r.roundId !== roundId) };
+  if (snap.kind === 'names') {
+    return {
+      ...base,
+      participants: snap.participants,
+      names: snap.names,
+      namesRound: { roundId: snap.roundId, round: snap.round, drawnIds: snap.drawnIds },
+      keptDuplicates: snap.keptDuplicates,
+      linkedDraw: snap.linkedDraw,
+    };
+  }
+  return { ...base, numbers: snap.numbers, numbersRound: { roundId: snap.roundId, round: snap.round, drawn: snap.drawn } };
 }
 
 function withoutIds(state: AppState, ids: Set<string>): AppState {
@@ -84,9 +172,8 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case 'clearParticipants':
       return {
-        ...state,
+        ...closeRound(state, 'names'),
         participants: [],
-        namesRound: nextNamesRound(state),
         keptDuplicates: null,
         linkedDraw: null,
         result: state.result?.kind === 'names' ? null : state.result,
@@ -106,16 +193,16 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, keptDuplicates: action.signature };
 
     case 'setNamesConfig': {
-      const names = { ...state.names, ...action.patch };
       const modeChanged = action.patch.removeWinners !== undefined && action.patch.removeWinners !== state.names.removeWinners;
-      return { ...state, names, namesRound: modeChanged ? nextNamesRound(state) : state.namesRound };
+      const base = modeChanged ? closeRound(state, 'names') : state;
+      return { ...base, names: { ...state.names, ...action.patch } };
     }
 
     case 'setNumbersConfig': {
       const numbers = { ...state.numbers, ...action.patch };
       const rulesChanged =
         numbers.min !== state.numbers.min || numbers.max !== state.numbers.max || numbers.allowRepeat !== state.numbers.allowRepeat;
-      return { ...state, numbers, numbersRound: rulesChanged ? nextNumbersRound(state) : state.numbersRound };
+      return { ...(rulesChanged ? closeRound(state, 'numbers') : state), numbers };
     }
 
     case 'startDraw':
@@ -135,6 +222,7 @@ export function reducer(state: AppState, action: Action): AppState {
         poolSize: p.poolSize,
         poolLabel: p.poolLabel,
         round: p.round,
+        roundId: p.roundId,
         layout: p.layout,
         decision: null,
       };
@@ -147,12 +235,14 @@ export function reducer(state: AppState, action: Action): AppState {
         const values = p.items.map((i) => i.value).filter((v): v is number => typeof v === 'number');
         numbersRound = { ...numbersRound, drawn: [...numbersRound.drawn, ...values] };
       }
+      const history = [result, ...state.history].slice(0, HISTORY_LIMIT);
       return {
         ...state,
         pending: null,
         result,
         drawCounter: order,
-        history: [result, ...state.history].slice(0, HISTORY_LIMIT),
+        history,
+        closedRounds: keepVisibleRounds(state.closedRounds, history),
         namesRound,
         numbersRound,
       };
@@ -175,12 +265,10 @@ export function reducer(state: AppState, action: Action): AppState {
       return state.result ? { ...state, result: null } : state;
 
     case 'newRound':
-      return action.kind === 'names'
-        ? { ...state, namesRound: { round: state.namesRound.round + 1, drawnIds: [] }, result: null }
-        : { ...state, numbersRound: { round: state.numbersRound.round + 1, drawn: [] }, result: null };
+      return { ...closeRound(state, action.kind), result: null };
 
     case 'clearHistory':
-      return { ...state, history: [], drawCounter: 0 };
+      return { ...state, history: [], drawCounter: 0, closedRounds: [] };
 
     case 'loadSavedDraw': {
       // Substitui a lista e começa nova rodada; o histórico fica intacto.
@@ -191,11 +279,10 @@ export function reducer(state: AppState, action: Action): AppState {
         .map((name) => ({ id: randomId(), name }));
       if (participants.length === 0) return state;
       return {
-        ...state,
+        ...closeRound(state, 'names'),
         mode: 'names',
         participants,
         names: { winners: Math.min(Math.max(1, action.winners), participants.length), removeWinners: action.removeWinners },
-        namesRound: nextNamesRound(state),
         keptDuplicates: null,
         result: null,
         linkedDraw: action.draw,
@@ -204,5 +291,8 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case 'linkDraw':
       return { ...state, linkedDraw: action.draw };
+
+    case 'resumeRound':
+      return resumeRound(state, action.roundId, action.fallback);
   }
 }

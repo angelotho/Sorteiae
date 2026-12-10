@@ -4,7 +4,7 @@ import { createNamesDraw, createNumbersDraw } from '../lib/draw';
 import { eligibleParticipants, namesReadiness, validateNumbers } from '../lib/validation';
 import { notify as toast } from '../lib/notify';
 import { reducer, type Action } from './reducer';
-import { loadState, saveState } from './storage';
+import { loadState, saveClosedRounds, saveState } from './storage';
 
 interface AppContextValue {
   state: AppState;
@@ -44,6 +44,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [state]);
 
+  useEffect(() => saveClosedRounds(state.closedRounds), [state.closedRounds]);
+
   const startDraw = useCallback((): boolean => {
     const s = stateRef.current;
     if (s.pending) return false;
@@ -55,11 +57,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         toast(ready.message, 'error');
         return false;
       }
-      const draw = createNamesDraw(eligibleParticipants(s), s.names.winners, {
-        reduced,
-        round: s.namesRound.round,
-        replacement: !s.names.removeWinners,
-      });
+      const draw = {
+        ...createNamesDraw(eligibleParticipants(s), s.names.winners, {
+          reduced,
+          round: s.namesRound.round,
+          replacement: !s.names.removeWinners,
+        }),
+        roundId: s.namesRound.roundId,
+      };
       stateRef.current = { ...s, pending: draw };
       dispatch({ type: 'startDraw', draw });
       return true;
@@ -70,7 +75,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toast(errors.min ?? errors.max ?? errors.count ?? 'Revise a configuração.', 'error');
       return false;
     }
-    const draw = createNumbersDraw(plan, { reduced, round: s.numbersRound.round });
+    const draw = { ...createNumbersDraw(plan, { reduced, round: s.numbersRound.round }), roundId: s.numbersRound.roundId };
     stateRef.current = { ...s, pending: draw };
     dispatch({ type: 'startDraw', draw });
     return true;
