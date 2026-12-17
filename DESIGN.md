@@ -74,6 +74,7 @@ Cabeçalho, à direita: Meus sorteios · Histórico · Tema · Conta (ícones gh
 - Microinterações: `scale(0.96)` no clique, transições de cor de 150–200ms.
 - Momento autoral único: carrossel vertical com máscara de fade que desacelera (`easeOutQuart`), resultado entra com desfoque → nitidez sobre um brilho anil difuso, confete discreto.
 - Abertura (`src/components/Splash.tsx`, ~1,3s + 0,45s de saída): "Sorteia" surge da esquerda para a direita saindo do desfoque, o "ê" azul cai no lugar com leve rebote e um brilho `brand` difuso; a tela se dissolve e cabeçalho, título, abas, cartão e rodapé entram em sequência (70ms entre cada). Qualquer clique ou tecla pula.
+- Depois do sorteio de nomes: "Manter na lista" faz o resultado pulsar de leve (escala 1,04, 460ms); "Remover da lista" passa um risco pelo nome, da esquerda para a direita, e o esmaece para 55% (continua legível). A confirmação embaixo sobe com o ícone (`UserCheck`/`UserMinus`) surgindo do desfoque. Só anima a decisão tomada na hora.
 - Lista de participantes: o nome adicionado sobe saindo do desfoque (360ms) com um realce `muted` que se apaga em ~1,4s; o nome removido some de lado e a linha recolhe (340ms), e só então sai do estado. Colagens com mais de 30 nomes não animam.
 - `prefers-reduced-motion`: sem abertura, sem carrossel nem confete; "Sorteando…" por menos de 1s.
 

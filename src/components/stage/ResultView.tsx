@@ -31,6 +31,13 @@ export function ResultView({ result }: { result: DrawResult }) {
   const headingRef = useRef<HTMLParagraphElement>(null);
   const [ascending, setAscending] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Só anima a decisão tomada agora; um resultado restaurado já decidido aparece parado.
+  const [decidedId, setDecidedId] = useState<string | null>(null);
+  const decidedNow = decidedId === result.id;
+  const decide = (decision: NonNullable<DrawResult['decision']>) => {
+    setDecidedId(result.id);
+    dispatch({ type: 'resolveResult', decision });
+  };
   const names = result.kind === 'names';
   const count = result.items.length;
   const allDrawn = names && !result.replacement && eligibleParticipants(state).length === 0;
@@ -113,11 +120,14 @@ export function ResultView({ result }: { result: DrawResult }) {
         </p>
       </div>
 
-      <div className="relative grid w-full place-items-center">
+      <div
+        data-decision={result.decision ?? undefined}
+        className={cn('relative grid w-full place-items-center', decidedNow && result.decision === 'kept' && 'animate-kept')}
+      >
         <div className="absolute top-1/2 left-1/2 -z-10 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-3xl animate-glow dark:bg-brand/20" aria-hidden />
         {names && count === 1 && (
           <p className={cn('max-w-full font-semibold leading-[1.05] break-words text-balance animate-reveal', nameSize(result.items[0].label))}>
-            {result.items[0].label}
+            <span className="result-name">{result.items[0].label}</span>
           </p>
         )}
         {names && count > 1 && (
@@ -125,7 +135,9 @@ export function ResultView({ result }: { result: DrawResult }) {
             {result.items.map((item, i) => (
               <li key={i} className="flex items-baseline gap-3 rounded-xl px-3 py-2 animate-rise" style={stagger(i)}>
                 <span className="w-7 shrink-0 text-right text-sm font-medium text-muted-foreground tabular-nums">{ordinal(i + 1)}</span>
-                <span className={cn('min-w-0 font-semibold tracking-tight break-words', count > 6 ? 'text-base' : 'text-xl sm:text-2xl')}>{item.label}</span>
+                <span className={cn('min-w-0 font-semibold tracking-tight break-words', count > 6 ? 'text-base' : 'text-xl sm:text-2xl')}>
+                  <span className="result-name">{item.label}</span>
+                </span>
               </li>
             ))}
           </ol>
@@ -155,7 +167,7 @@ export function ResultView({ result }: { result: DrawResult }) {
         <div className="flex flex-wrap items-center justify-center gap-2 animate-rise" style={stagger(2)}>
           {/* Sem reposição o sorteado já fica fora da rodada; "Manter" só faz sentido quando todos continuam concorrendo. */}
           {result.replacement && (
-            <Button variant="outline" size="sm" className="h-8 rounded-full px-3" onClick={() => dispatch({ type: 'resolveResult', decision: 'kept' })}>
+            <Button variant="outline" size="sm" className="h-8 rounded-full px-3" onClick={() => decide('kept')}>
               <UserCheck />
               {count === 1 ? 'Manter na lista' : 'Manter todos na lista'}
             </Button>
@@ -164,7 +176,7 @@ export function ResultView({ result }: { result: DrawResult }) {
             variant="outline"
             size="sm"
             className="h-8 rounded-full px-3 hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => dispatch({ type: 'resolveResult', decision: 'removed' })}
+            onClick={() => decide('removed')}
           >
             <UserMinus />
             {count === 1 ? 'Remover da lista' : `Remover os ${count} da lista`}
@@ -172,8 +184,12 @@ export function ResultView({ result }: { result: DrawResult }) {
         </div>
       )}
       {names && result.decision && (
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Check className="size-4" />
+        <p className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', decidedNow && 'animate-rise')}>
+          {result.decision === 'kept' ? (
+            <UserCheck className={cn('size-4', decidedNow && 'animate-icon-pop')} aria-hidden />
+          ) : (
+            <UserMinus className={cn('size-4', decidedNow && 'animate-icon-pop')} aria-hidden />
+          )}
           {result.decision === 'kept'
             ? count === 1 ? 'Continua na lista.' : 'Continuam na lista.'
             : count === 1 ? 'Removido da lista.' : 'Removidos da lista.'}

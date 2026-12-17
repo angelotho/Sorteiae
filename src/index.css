@@ -242,6 +242,32 @@
 .animate-rise { animation: rise 380ms cubic-bezier(0.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
 .animate-glow { animation: glow 900ms cubic-bezier(0.2, 0, 0, 1) both; }
 
+/* ---------- Manter ou remover o sorteado ---------- */
+/* Manter: o resultado "assente" com um pulso curto. */
+@keyframes kept-pulse {
+  40% { scale: 1.04; }
+}
+.animate-kept { animation: kept-pulse 460ms cubic-bezier(0.2, 0, 0, 1); }
+/* Remover: um risco atravessa o nome da esquerda para a direita (também em várias linhas)
+   e o nome esmaece, sem deixar de ser legível. */
+.result-name {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0% max(2px, 0.06em);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-size 560ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 400ms cubic-bezier(0.2, 0, 0, 1) 200ms;
+}
+[data-decision='removed'] .result-name {
+  background-size: 100% max(2px, 0.06em);
+  opacity: 0.55;
+}
+/* Confirmação embaixo: o ícone surge de pequeno e desfocado. */
+@keyframes icon-pop {
+  from { opacity: 0; scale: 0.25; filter: blur(4px); }
+}
+.animate-icon-pop { animation: icon-pop 320ms cubic-bezier(0.2, 0, 0, 1) 120ms both; }
+
 /* ---------- Lista de participantes ---------- */
 /* Entrada: sobe saindo do desfoque e deixa um realce neutro que se apaga devagar. */
 @keyframes row-in {
