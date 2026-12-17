@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils';
 import { useAddNames } from './useAddNames';
 
 const PAGE = 200;
+const MAX_ANIMATED = 30;
+const NO_IDS: ReadonlySet<string> = new Set();
 
 interface Props {
   open: boolean;
@@ -46,6 +48,16 @@ export function ParticipantsSheet({ open, onOpenChange, duplicateIds }: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [adding, setAdding] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // Nomes que acabaram de entrar com a folha aberta ganham animação de entrada. Colagens
+  // grandes não animam, e rolar, buscar ou reordenar não conta como entrada.
+  const [tracked, setTracked] = useState({ list: participants, fresh: NO_IDS });
+  if (tracked.list !== participants) {
+    const before = new Set(tracked.list.map((p) => p.id));
+    const added = open ? participants.filter((p) => !before.has(p.id)) : [];
+    const fresh = added.length > 0 && added.length <= MAX_ANIMATED ? new Set(added.map((p) => p.id)) : NO_IDS;
+    setTracked({ list: participants, fresh });
+  }
 
   // No celular a folha acompanha a área visível: com o teclado aberto ela encolhe e sobe,
   // mantendo cabeçalho e busca à vista e a lista rolando por dentro.
@@ -195,6 +207,7 @@ export function ParticipantsSheet({ open, onOpenChange, duplicateIds }: Props) {
                   position={position}
                   duplicate={duplicateIds.has(p.id)}
                   drawn={drawnIds.has(p.id)}
+                  fresh={tracked.fresh.has(p.id)}
                   editing={editingId === p.id}
                   disabled={locked}
                   onEdit={setEditingId}
@@ -331,6 +344,8 @@ interface RowProps {
   position: number;
   duplicate: boolean;
   drawn: boolean;
+  /** Acabou de entrar na lista: anima a entrada. */
+  fresh: boolean;
   editing: boolean;
   disabled: boolean;
   onEdit: (id: string | null) => void;
@@ -338,16 +353,38 @@ interface RowProps {
   onRemove: (id: string) => void;
 }
 
-const Row = memo(function Row({ participant, position, duplicate, drawn, editing, disabled, onEdit, onRename, onRemove }: RowProps) {
+const Row = memo(function Row({ participant, position, duplicate, drawn, fresh, editing, disabled, onEdit, onRename, onRemove }: RowProps) {
   const [draft, setDraft] = useState(participant.name);
+  const [leavingHeight, setLeavingHeight] = useState<number | null>(null);
+  const ref = useRef<HTMLLIElement>(null);
   const save = () => {
     const name = cleanName(draft);
     if (name && name !== participant.name) onRename(participant.id, name);
     onEdit(null);
   };
 
+  // O nome novo entra à vista mesmo quando a lista já rolou para cima.
+  useEffect(() => {
+    if (fresh) ref.current?.scrollIntoView({ block: 'nearest' });
+  }, [fresh]);
+
+  // A remoção só acontece no fim da animação de saída. Com movimento reduzido a animação
+  // dura 1ms (regra global), então a linha sai na hora.
+  const leaving = leavingHeight !== null;
+
   return (
-    <li className="group flex min-h-11 items-center gap-3 rounded-xl py-1 pr-1 pl-2 transition-colors hover:bg-muted/60 [content-visibility:auto] [contain-intrinsic-size:auto_44px]">
+    <li
+      ref={ref}
+      style={leaving ? ({ '--row-h': `${leavingHeight}px` } as CSSProperties) : undefined}
+      aria-hidden={leaving || undefined}
+      onAnimationEnd={(e) => {
+        if (leaving && e.target === e.currentTarget && e.animationName === 'row-out') onRemove(participant.id);
+      }}
+      className={cn(
+        'group flex min-h-11 items-center gap-3 rounded-xl py-1 pr-1 pl-2 transition-colors hover:bg-muted/60 [content-visibility:auto] [contain-intrinsic-size:auto_44px]',
+        leaving ? 'animate-row-out' : fresh && 'animate-row-in',
+      )}
+    >
       <span className="w-7 shrink-0 text-right text-xs text-muted-foreground tabular-nums" aria-hidden>
         {position}
       </span>
@@ -410,7 +447,7 @@ const Row = memo(function Row({ participant, position, duplicate, drawn, editing
               className="size-9 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               disabled={disabled}
               aria-label={`Remover ${participant.name}`}
-              onClick={() => onRemove(participant.id)}
+              onClick={() => setLeavingHeight(ref.current?.offsetHeight ?? 44)}
             >
               <X />
             </Button>

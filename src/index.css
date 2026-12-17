@@ -242,6 +242,33 @@
 .animate-rise { animation: rise 380ms cubic-bezier(0.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
 .animate-glow { animation: glow 900ms cubic-bezier(0.2, 0, 0, 1) both; }
 
+/* ---------- Lista de participantes ---------- */
+/* Entrada: sobe saindo do desfoque e deixa um realce neutro que se apaga devagar. */
+@keyframes row-in {
+  from { opacity: 0; translate: 0 6px; filter: blur(3px); }
+}
+@keyframes row-flash {
+  from { background-color: var(--muted); }
+}
+.animate-row-in {
+  animation:
+    row-in 360ms cubic-bezier(0.2, 0, 0, 1) both,
+    row-flash 1400ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* Saída: some de lado e a linha recolhe, para os nomes de baixo subirem sem salto.
+   A altura inicial vem de --row-h, medida no clique. */
+@keyframes row-out {
+  0% { opacity: 1; translate: 0 0; height: var(--row-h); }
+  45% { opacity: 0; translate: 10px 0; height: var(--row-h); }
+  100% { opacity: 0; translate: 10px 0; height: 0; padding-block: 0; }
+}
+.animate-row-out {
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: row-out 340ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
 .confetti-canvas {
   position: fixed;
   inset: 0;
